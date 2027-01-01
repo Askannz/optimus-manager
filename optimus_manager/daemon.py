@@ -63,8 +63,8 @@ def _setup_signal_handler(logger, server_socket):
 
 def _wait_for_command(server_socket):
     select.select([server_socket], [], [])
-    datagram = server_socket.recv(1024)
-    msg = datagram.decode('utf-8')
+    datagram = server_socket.recv(65536)
+    msg = datagram.decode('utf-8', errors='replace')
     return msg
 
 
