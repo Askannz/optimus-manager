@@ -34,7 +34,11 @@ def main():
         logger.info("Ready to receive commands")
 
         while True:
-            msg = _wait_for_command(server_socket)
+            try:
+                msg = _wait_for_command(server_socket)
+            except UnicodeDecodeError:
+                logger.error("UTF-8 decode failed: ignoring invalid datagram")
+                continue
             logger.info("Received command: %s", msg)
             _process_command(logger, msg)
 
@@ -64,7 +68,7 @@ def _setup_signal_handler(logger, server_socket):
 def _wait_for_command(server_socket):
     select.select([server_socket], [], [])
     datagram = server_socket.recv(65536)
-    msg = datagram.decode('utf-8', errors='replace')
+    msg = datagram.decode('utf-8')
     return msg
 
 
@@ -73,6 +77,10 @@ def _process_command(logger, msg):
         command = json.loads(msg)
     except json.decoder.JSONDecodeError:
         logger.error("JSON decode failed: Invalid command: %s" % msg)
+        return
+
+    if not isinstance(command, dict):
+        logger.error("Invalid command (expected JSON object): %s" % msg)
         return
 
     try:
